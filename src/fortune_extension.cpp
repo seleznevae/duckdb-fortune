@@ -11,6 +11,60 @@
 
 namespace duckdb {
 
+namespace {
+
+struct ReadFortuneData : public GlobalTableFunctionState {
+	ReadFortuneData() {
+	}
+
+	bool called_{false};
+};
+
+static unique_ptr<FunctionData> ReadFortuneBind(ClientContext &context, TableFunctionBindInput &input,
+                                                   vector<LogicalType> &return_types, vector<Identifier> &names) {
+
+	names.emplace_back("id");
+	return_types.emplace_back(LogicalType::BIGINT);
+
+	names.emplace_back("content");
+	return_types.emplace_back(LogicalType::VARCHAR);
+
+	return nullptr;
+}
+
+unique_ptr<GlobalTableFunctionState> ReadFortuneInit(ClientContext &context, TableFunctionInitInput &input) {
+	auto result = make_uniq<ReadFortuneData>();
+	return std::move(result);
+}
+
+void ReadFortuneFunction(ClientContext &context, TableFunctionInput &data_p, DataChunk &output) {
+	auto &data = data_p.global_state->Cast<ReadFortuneData>();
+	if (data.called_) {
+		// finished returning values
+		return;
+	}
+
+	data.called_ = true;
+	// start returning values
+	// either fill up the chunk or return all the remaining columns
+	idx_t count = 0;
+
+	// id, VARCHAR
+	auto &id = output.data[0];
+	// keyword_category, VARCHAR
+	auto &content = output.data[1];
+
+	{
+		id.Append(Value(0));
+		content.Append(Value("foo"));
+	}
+	{
+		id.Append(Value(1));
+		content.Append(Value("bar"));
+	}
+}
+}
+
 inline void FortuneScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
 	auto &name_vector = args.data[0];
 	UnaryExecutor::Execute<string_t, string_t>(name_vector, result, args.size(), [&](string_t name) {
@@ -37,6 +91,12 @@ static void LoadInternal(ExtensionLoader &loader) {
 	auto fortune_openssl_version_scalar_function = ScalarFunction("fortune_openssl_version", {LogicalType::VARCHAR},
 	                                                             LogicalType::VARCHAR, FortuneOpenSSLVersionScalarFun);
 	loader.RegisterFunction(fortune_openssl_version_scalar_function);
+
+	// Register a table function.
+	TableFunction read_fortune("read_fortune", {LogicalType::VARCHAR}, ReadFortuneFunction, ReadFortuneBind,
+	                              ReadFortuneInit);
+	loader.RegisterFunction(read_fortune);
+
 }
 
 void FortuneExtension::Load(ExtensionLoader &loader) {

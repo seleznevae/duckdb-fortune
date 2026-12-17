@@ -21,3 +21,16 @@ query I
 SELECT fortune_openssl_version('Michael') ILIKE 'Fortune Michael, my linked OpenSSL version is OpenSSL%';
 ----
 true
+
+# Basic table function returning constants
+query II
+SELECT * from read_fortune('foo_bar_baz.dat') ORDER BY 1;
+----
+0	foo
+1	bar
+
+query II
+SELECT * from read_fortune('foo_bar_baz.dat') ORDER BY 1;
+----
+0	foo
+1	bar
