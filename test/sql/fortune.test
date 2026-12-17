@@ -1,0 +1,23 @@
+# name: test/sql/fortune.test
+# description: test fortune extension
+# group: [sql]
+
+# Before we load the extension, this will fail
+statement error
+SELECT fortune('Sam');
+----
+Catalog Error: Scalar Function with name fortune does not exist!
+
+# Require statement will ensure this test is run with this extension loaded
+require fortune
+
+# Confirm the extension works
+query I
+SELECT fortune('Sam');
+----
+...........🦆 Sam
+
+query I
+SELECT fortune_openssl_version('Michael') ILIKE 'Fortune Michael, my linked OpenSSL version is OpenSSL%';
+----
+true
