@@ -17,12 +17,11 @@ struct ReadFortuneData : public GlobalTableFunctionState {
 	ReadFortuneData() {
 	}
 
-	bool called_{false};
+	bool called_ {false};
 };
 
 static unique_ptr<FunctionData> ReadFortuneBind(ClientContext &context, TableFunctionBindInput &input,
-                                                   vector<LogicalType> &return_types, vector<Identifier> &names) {
-
+                                                vector<LogicalType> &return_types, vector<Identifier> &names) {
 	names.emplace_back("id");
 	return_types.emplace_back(LogicalType::BIGINT);
 
@@ -63,7 +62,7 @@ void ReadFortuneFunction(ClientContext &context, TableFunctionInput &data_p, Dat
 		content.Append(Value("bar"));
 	}
 }
-}
+} // namespace
 
 inline void FortuneScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
 	auto &name_vector = args.data[0];
@@ -89,14 +88,13 @@ static void LoadInternal(ExtensionLoader &loader) {
 
 	// Register another scalar function
 	auto fortune_openssl_version_scalar_function = ScalarFunction("fortune_openssl_version", {LogicalType::VARCHAR},
-	                                                             LogicalType::VARCHAR, FortuneOpenSSLVersionScalarFun);
+	                                                              LogicalType::VARCHAR, FortuneOpenSSLVersionScalarFun);
 	loader.RegisterFunction(fortune_openssl_version_scalar_function);
 
 	// Register a table function.
 	TableFunction read_fortune("read_fortune", {LogicalType::VARCHAR}, ReadFortuneFunction, ReadFortuneBind,
-	                              ReadFortuneInit);
+	                           ReadFortuneInit);
 	loader.RegisterFunction(read_fortune);
-
 }
 
 void FortuneExtension::Load(ExtensionLoader &loader) {
